@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Money</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="card">
+  <h1>Current balance</h1>
+  <div class="big" id="bal">0</div>
+  <div class="hl" id="after"></div>
+  <div class="sub" id="today" style="margin-top:8px"></div>
+</div>
+
+<div class="row" style="margin-bottom:12px">
+  <button class="b1" onclick="openAmt('add')">+ Add balance</button>
+  <button class="b2" onclick="openAmt('spend')">- Spend today</button>
+</div>
+
+<div class="card">
+  <h1>Plan</h1>
+  <div id="plan"></div>
+  <details><summary class="sub">Salary settings</summary>
+    <div style="margin-top:8px"><input id="sal-amt" type="number" inputmode="decimal" placeholder="Salary per payday"><input id="sal-days" placeholder="Paydays (e.g. 10, 25)"><button class="bs" onclick="saveSalary()">Save salary</button></div>
+  </details>
+</div>
+
+<div class="card">
+  <div class="row" style="justify-content:space-between;align-items:center"><h1>Dues</h1><select id="rng" onchange="setRange()" style="width:auto;margin:0"><option value="30">Next 30 days</option><option value="60">Next 60 days</option><option value="90">Next 90 days</option><option value="180">Next 6 months</option></select></div>
+  <div id="dues"></div>
+</div>
+
+<div class="card">
+  <details>
+    <summary>Add a due</summary>
+    <div style="margin-top:10px">
+      <input id="dn" placeholder="Name (e.g. Loan, Rent)">
+      <input id="da" type="number" inputmode="decimal" placeholder="Amount">
+      <select id="dt" onchange="fType()">
+        <option value="once">One day only</option>
+        <option value="monthly">Every month on a day</option>
+      </select>
+      <div id="f1"><input id="dd" type="date"></div>
+      <div id="f2" hidden>
+        <input id="dday" type="number" min="1" max="31" placeholder="Day of month (1 to 31)">
+        <input id="dsm" type="month">
+        <input id="dmo" type="number" min="1" placeholder="How many months (blank = 12)">
+      </div>
+      <button class="bs" onclick="addDue()">Save due</button>
+    </div>
+  </details>
+</div>
+
+<div class="card">
+  <details>
+    <summary>Manage dues</summary>
+    <div id="manage" style="margin-top:10px"></div>
+  </details>
+</div>
+
+<div class="card">
+  <details>
+    <summary>History</summary>
+    <div id="log" style="margin-top:10px"></div>
+  </details>
+</div>
+
+<div class="sub" id="sync" style="text-align:center;margin:8px 0 30px"></div>
+
+<dialog id="dlg">
+  <h1 id="dtitle" style="color:var(--tx);font-size:18px"></h1>
+  <input id="amt" type="number" inputmode="decimal" placeholder="Amount">
+  <input id="note" placeholder="Note (optional)">
+  <div class="row"><button class="bx" onclick="dlg.close()">Cancel</button><button class="bs" style="flex:1" onclick="saveAmt()">Save</button></div>
+</dialog>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
