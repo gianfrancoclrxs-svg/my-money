@@ -107,7 +107,7 @@ function delDue(id){
 // ---------- add / spend ----------
 function openAmt(m){
   mode = m;
-  $("dtitle").textContent = m === "add" ? "Add balance" : "Spend today";
+  $("dtitle").textContent = m === "add" ? "Add balance" : "Spend today"; $("catwrap").hidden = m === "add";
   $("amt").value = ""; $("note").value = "";
   $("dlg").showModal(); setTimeout(() => $("amt").focus(), 50);
 }
@@ -116,7 +116,7 @@ function saveAmt(){
   if (!(a > 0)) return;
   const note = $("note").value.trim();
   if (mode === "add") { S.balance += a; S.log.unshift({t: Date.now(), kind: "add", amt: a, note: note || "Balance added"}); }
-  else { S.balance -= a; S.log.unshift({t: Date.now(), kind: "spend", amt: a, note: note || "Spent"}); }
+  else { S.balance -= a; S.log.unshift({t: Date.now(), kind: "spend", amt: a, note: note || "Spent", cat: $("cat").value}); }
   $("dlg").close(); save();
 }
 function undo(i){
@@ -171,7 +171,7 @@ function renderPlan(hz){
   const free = S.balance - before, per = free / n;
   if (free >= 0) line("Safe to spend: <b style='font-size:24px'>" + peso(Math.floor(per)) + "</b> per day<div class='sub'>Until " + nice(next) + " (" + n + " days). Balance " + peso(S.balance) + " minus dues " + peso(before) + " = " + peso(free) + ".</div>");
   else line("<b class='neg' style='font-size:20px'>Short " + peso(-free) + " before " + nice(next) + "</b><div class='sub'>Balance " + peso(S.balance) + ", dues before payday " + peso(before) + ". Nothing is safe to spend.</div>");
-  const rows = pd.filter(p => p <= hz);
+  const rows = pd.filter(p => p <= hz).slice(0, 6);
   if (rows.length) line("<b>Per payday</b> <span class='sub'>(salary " + peso(sal.amount) + ")</span>");
   rows.forEach(p => {
     const i = pd.indexOf(p), nx = pd[i + 1];
@@ -184,12 +184,13 @@ function renderPlan(hz){
 // ---------- render ----------
 function render(){
   const t = todayStr();
-  const b = $("bal"); b.textContent = peso(S.balance); b.className = "big" + (S.balance < 0 ? " neg" : "");
+  const b = $("bal"); { const p = Math.abs(S.balance).toFixed(2).split("."); b.innerHTML = (S.balance < 0 ? "-" : "") + "₱" + Number(p[0]).toLocaleString("en-PH") + "<small>." + p[1] + "</small>"; b.className = "big" + (S.balance < 0 ? " neg" : ""); }
   const list = unpaid(true), total = list.reduce((s, x) => s + x.d.amount, 0), left = S.balance - total;
   const hz = horizon(list), fc = forecast(list, hz), neg = fc.find(e => e.after < 0);
   $("after").innerHTML = "Unpaid dues: <b>" + peso(total) + "</b><br>Left after paying all, no new salary: <b class='" + (left < 0 ? "neg" : "") + "'>" + peso(left) + "</b>" +
     "<br>" + (neg ? "First goes negative: <b class='neg'>" + nice(neg.date) + " (" + peso(neg.after) + ")</b>" : "With expected salary you stay above zero.");
   renderPlan(hz);
+  renderStats();
   if (document.activeElement.id !== "sal-amt" && document.activeElement.id !== "sal-days") { $("sal-amt").value = salary().amount; $("sal-days").value = salary().days.join(", "); }
 
   const tl = S.log.filter(e => fmt(new Date(e.t)) === t && e.kind !== "add");
@@ -259,10 +260,40 @@ function render(){
     l.innerHTML = "<b></b><div class='sub'></div>";
     l.firstChild.textContent = (e.kind === "add" ? "(+) " : "(-) ") + peso(e.amt);
     l.firstChild.style.color = e.kind === "add" ? "var(--gr)" : "var(--rd)";
-    l.lastChild.textContent = e.note + " | " + new Date(e.t).toLocaleString("en-PH", {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
+    l.lastChild.textContent = e.note + (e.cat ? " (" + e.cat + ")" : "") + " | " + new Date(e.t).toLocaleString("en-PH", {month: "short", day: "numeric", hour: "numeric", minute: "2-digit"});
     const bt = document.createElement("button"); bt.className = "bx"; bt.textContent = "Undo";
     bt.onclick = () => undo(i);
     r.append(l, bt); lg.append(r);
   });
+}
+const CATS = {Food: "#ffab76", Transport: "#8ccdf0", Bills: "#b57bee", Shopping: "#a8ed8a", Fun: "#e5e89a", Other: "#7a7a7a"};
+let per = "month";
+function show(v){ ["home", "stats", "more"].forEach(x => { $("v-" + x).hidden = x !== v; $("n-" + x).className = x === v ? "on" : ""; }); }
+function pane(n){ $("dues-pane").hidden = n !== "dues"; $("log-pane").hidden = n !== "log"; $("t-dues").className = n === "dues" ? "on" : ""; $("t-log").className = n === "log" ? "on" : ""; }
+function setPer(p){ per = p; renderStats(); }
+function renderStats(){
+  const t = todayStr(); let from, label;
+  if (per === "week") { from = addDays(t, -6); label = "Last 7 days"; }
+  else if (per === "quarter") { from = addDays(t, -89); label = "Last 3 months"; }
+  else { from = t.slice(0, 8) + "01"; label = new Date().toLocaleDateString("en-PH", {month: "long", year: "numeric"}); }
+  ["week", "month", "quarter"].forEach(p => $("p-" + p).className = p === per ? "on" : "");
+  $("pl").textContent = label;
+  const sums = {}; let total = 0;
+  S.log.forEach(e => {
+    if (e.kind === "add") return;
+    const d = fmt(new Date(e.t)); if (d < from || d > t) return;
+    const c = e.kind === "due" ? "Bills" : (CATS[e.cat] ? e.cat : "Other");
+    sums[c] = (sums[c] || 0) + e.amt; total += e.amt;
+  });
+  const R = 100, C = 2 * Math.PI * R, SW = 30, GAP = SW + 6; let off = 0, svg = "";
+  Object.keys(CATS).forEach(c => {
+    const v = sums[c] || 0; if (!v) return;
+    const len = Math.max(1, v / total * C - GAP);
+    svg += '<circle cx="150" cy="150" r="' + R + '" fill="none" stroke="' + CATS[c] + '" stroke-width="' + SW + '" stroke-linecap="round" stroke-dasharray="' + len + " " + (C - len) + '" stroke-dashoffset="' + (-off) + '" transform="rotate(-90 150 150)"/>';
+    off += v / total * C;
+  });
+  const txt = total >= 1000 ? "₱" + (total / 1000).toFixed(1) + "K" : peso(total);
+  $("donut").innerHTML = svg + '<text x="150" y="162" text-anchor="middle" fill="#eee" font-size="36" font-weight="bold">' + txt + "</text>";
+  $("legend").innerHTML = Object.keys(CATS).map(c => '<div><i style="background:' + CATS[c] + '"></i>' + c + "<b>" + peso(sums[c] || 0) + "</b></div>").join("");
 }
 init();

@@ -8,71 +8,72 @@
 </head>
 <body>
 
-<div class="card">
-  <h1>Current balance</h1>
-  <div class="big" id="bal">0</div>
-  <div class="hl" id="after"></div>
-  <div class="sub" id="today" style="margin-top:8px"></div>
-</div>
-
-<div class="row" style="margin-bottom:12px">
-  <button class="b1" onclick="openAmt('add')">+ Add balance</button>
-  <button class="b2" onclick="openAmt('spend')">- Spend today</button>
-</div>
-
-<div class="card">
-  <h1>Plan</h1>
-  <div id="plan"></div>
-  <details><summary class="sub">Salary settings</summary>
-    <div style="margin-top:8px"><input id="sal-amt" type="number" inputmode="decimal" placeholder="Salary per payday"><input id="sal-days" placeholder="Paydays (e.g. 10, 25)"><button class="bs" onclick="saveSalary()">Save salary</button></div>
-  </details>
-</div>
-
-<div class="card">
-  <div class="row" style="justify-content:space-between;align-items:center"><h1>Dues</h1><select id="rng" onchange="setRange()" style="width:auto;margin:0"><option value="30">Next 30 days</option><option value="60">Next 60 days</option><option value="90">Next 90 days</option><option value="180">Next 6 months</option></select></div>
-  <div id="dues"></div>
-</div>
-
-<div class="card">
-  <details>
-    <summary>Add a due</summary>
-    <div style="margin-top:10px">
-      <input id="dn" placeholder="Name (e.g. Loan, Rent)">
-      <input id="da" type="number" inputmode="decimal" placeholder="Amount">
-      <select id="dt" onchange="fType()">
-        <option value="once">One day only</option>
-        <option value="monthly">Every month on a day</option>
-      </select>
-      <div id="f1"><input id="dd" type="date"></div>
-      <div id="f2" hidden>
-        <input id="dday" type="number" min="1" max="31" placeholder="Day of month (1 to 31)">
-        <input id="dsm" type="month">
-        <input id="dmo" type="number" min="1" placeholder="How many months (blank = 12)">
-      </div>
-      <button class="bs" onclick="addDue()">Save due</button>
+<section id="v-home">
+  <div class="top">
+    <div class="sub">Total balance</div>
+    <div class="big" id="bal">0</div>
+    <div class="pills">
+      <button class="pill w" onclick="openAmt('add')">+ Add</button>
+      <button class="pill d" onclick="openAmt('spend')">- Spend</button>
     </div>
-  </details>
-</div>
+  </div>
+  <div class="glass"><div id="after"></div><div class="sub" id="today" style="margin-top:8px"></div></div>
+  <div class="glass"><details><summary>Plan</summary><div id="plan" style="margin-top:10px"></div></details></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="seg"><button id="t-dues" class="on" onclick="pane('dues')">Dues</button><button id="t-log" onclick="pane('log')">History</button></div>
+    <div id="dues-pane">
+      <div style="text-align:right"><select id="rng" onchange="setRange()"><option value="30">Next 30 days</option><option value="60">Next 60 days</option><option value="90">Next 90 days</option><option value="180">Next 6 months</option></select></div>
+      <div id="dues"></div>
+    </div>
+    <div id="log-pane" hidden><div id="log"></div></div>
+  </div>
+</section>
 
-<div class="card">
-  <details>
-    <summary>Manage dues</summary>
-    <div id="manage" style="margin-top:10px"></div>
-  </details>
-</div>
+<section id="v-stats" hidden>
+  <div class="top">
+    <div class="seg"><button id="p-week" onclick="setPer('week')">Week</button><button id="p-month" class="on" onclick="setPer('month')">Month</button><button id="p-quarter" onclick="setPer('quarter')">Quarter</button></div>
+    <div id="pl" style="text-align:center;margin-top:16px;font-weight:bold"></div>
+    <svg id="donut" viewBox="0 0 300 300" style="width:100%;max-width:300px;display:block;margin:6px auto"></svg>
+    <div id="legend" class="legend"></div>
+    <div style="text-align:center;margin-top:10px"><button class="pill d" onclick="show('home');pane('log')">History</button></div>
+  </div>
+</section>
 
-<div class="card">
-  <details>
-    <summary>History</summary>
-    <div id="log" style="margin-top:10px"></div>
-  </details>
-</div>
+<section id="v-more" hidden>
+  <div class="card">
+    <h1>Add a due</h1>
+    <input id="dn" placeholder="Name (e.g. Loan, Trip)">
+    <input id="da" type="number" inputmode="decimal" placeholder="Amount">
+    <select id="dt" onchange="fType()"><option value="once">One day only</option><option value="monthly">Every month on a day</option></select>
+    <div id="f1"><input id="dd" type="date"></div>
+    <div id="f2" hidden>
+      <input id="dday" type="number" min="1" max="31" placeholder="Day of month (1 to 31)">
+      <input id="dsm" type="month">
+      <input id="dmo" type="number" min="1" placeholder="How many months (blank = 12)">
+    </div>
+    <button class="bs" onclick="addDue()">Save due</button>
+  </div>
+  <div class="card"><h1>Manage dues</h1><div id="manage"></div></div>
+  <div class="card">
+    <h1>Salary settings</h1>
+    <input id="sal-amt" type="number" inputmode="decimal" placeholder="Salary per payday">
+    <input id="sal-days" placeholder="Paydays (e.g. 10, 25)">
+    <button class="bs" onclick="saveSalary()">Save salary</button>
+  </div>
+  <div class="sub" style="text-align:center;margin:8px 0 30px"><span id="sync"></span><br>Version 2026-12-04 a</div>
+</section>
 
-<div class="sub" id="sync" style="text-align:center;margin:8px 0 30px"></div>
+<nav>
+  <button id="n-home" class="on" onclick="show('home')">Home</button>
+  <button id="n-stats" onclick="show('stats')">Stats</button>
+  <button id="n-more" onclick="show('more')">More</button>
+</nav>
 
 <dialog id="dlg">
-  <h1 id="dtitle" style="color:var(--tx);font-size:18px"></h1>
+  <h1 id="dtitle" style="font-size:18px;margin:0 0 8px"></h1>
   <input id="amt" type="number" inputmode="decimal" placeholder="Amount">
+  <div id="catwrap"><select id="cat"><option>Food</option><option>Transport</option><option>Bills</option><option>Shopping</option><option>Fun</option><option>Other</option></select></div>
   <input id="note" placeholder="Note (optional)">
   <div class="row"><button class="bx" onclick="dlg.close()">Cancel</button><button class="bs" style="flex:1" onclick="saveAmt()">Save</button></div>
 </dialog>
