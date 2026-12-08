@@ -170,7 +170,7 @@ function renderPlan(hz){
   const before = all.filter(x => x.date < next).reduce((s, x) => s + x.d.amount, 0);
   const free = S.balance - before, per = free / n;
   if (free >= 0) line("Safe to spend: <b style='font-size:24px'>" + peso(Math.floor(per)) + "</b> per day<div class='sub'>Until " + nice(next) + " (" + n + " days). Balance " + peso(S.balance) + " minus dues " + peso(before) + " = " + peso(free) + ".</div>");
-  else line("<b class='neg' style='font-size:20px'>Short " + peso(-free) + " before " + nice(next) + "</b><div class='sub'>Balance " + peso(S.balance) + ", dues before payday " + peso(before) + ". Nothing is safe to spend.</div>");
+  else line("<b class='neg' style='font-size:24px'>Short " + peso(-free) + " before " + nice(next) + "</b><div class='sub'>Balance " + peso(S.balance) + ", dues before payday " + peso(before) + ". Nothing is safe to spend.</div>");
   const rows = pd.filter(p => p <= hz).slice(0, 6);
   if (rows.length) line("<b>Per payday</b> <span class='sub'>(salary " + peso(sal.amount) + ")</span>");
   rows.forEach(p => {
@@ -184,7 +184,11 @@ function renderPlan(hz){
 // ---------- render ----------
 function render(){
   const t = todayStr();
-  const b = $("bal"); { const p = Math.abs(S.balance).toFixed(2).split("."); b.innerHTML = (S.balance < 0 ? "-" : "") + "₱" + Number(p[0]).toLocaleString("en-PH") + "<small>." + p[1] + "</small>"; b.className = "big" + (S.balance < 0 ? " neg" : ""); }
+  const b = $("bal"); {
+    const p = Math.abs(S.balance).toFixed(2).split("."), ip = (S.balance < 0 ? "-" : "") + "₱" + Number(p[0]).toLocaleString("en-PH"), dp = "." + p[1], key = ip + dp;
+    if (b.dataset.v !== key) { b.dataset.v = key; b.innerHTML = "<span></span><small></small>"; scramble(b.firstChild, ip, 900); scramble(b.lastChild, dp, 900); }
+    b.className = "big" + (S.balance < 0 ? " neg" : "");
+  }
   const list = unpaid(true), total = list.reduce((s, x) => s + x.d.amount, 0), left = S.balance - total;
   const hz = horizon(list), fc = forecast(list, hz), neg = fc.find(e => e.after < 0);
   $("after").innerHTML = "Unpaid dues: <b>" + peso(total) + "</b><br>Left after paying all, no new salary: <b class='" + (left < 0 ? "neg" : "") + "'>" + peso(left) + "</b>" +
@@ -210,7 +214,7 @@ function render(){
     const mk = x.date.slice(0, 7);
     if (mk !== curMonth) {
       curMonth = mk;
-      const hd = document.createElement("div"); hd.className = "sub"; hd.style.cssText = "margin-top:10px;font-weight:bold";
+      const hd = document.createElement("div"); hd.className = "sub"; hd.style.cssText = "margin-top:16px;font-weight:bold";
       hd.textContent = new Date(mk + "-01T00:00").toLocaleDateString("en-PH", {month: "long", year: "numeric"}) + " | dues " + peso(monthTotal[mk] || 0);
       box.append(hd);
     }
@@ -234,7 +238,7 @@ function render(){
     box.append(r);
   });
   if (hidden > 0 || showAll) {
-    const sb = document.createElement("button"); sb.className = "bx"; sb.style.cssText = "width:100%;margin-top:10px";
+    const sb = document.createElement("button"); sb.className = "bx"; sb.style.cssText = "width:100%;margin-top:16px";
     sb.textContent = showAll ? "Show less" : "Show all (" + hidden + " more)";
     sb.onclick = toggleAll; box.append(sb);
   }
@@ -266,11 +270,26 @@ function render(){
     r.append(l, bt); lg.append(r);
   });
 }
-const CATS = {Food: "#ffab76", Transport: "#8ccdf0", Bills: "#b57bee", Shopping: "#a8ed8a", Fun: "#e5e89a", Other: "#7a7a7a"};
-let per = "month";
-function show(v){ ["home", "stats", "more"].forEach(x => { $("v-" + x).hidden = x !== v; $("n-" + x).className = x === v ? "on" : ""; }); }
+// count-up with random digits that settle left to right on the real number
+function scramble(el, final, ms){
+  if (!el) return;
+  const id = el._sc = {};
+  if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) { el.textContent = final; return; }
+  const raf = window.requestAnimationFrame || (f => setTimeout(() => f(performance.now()), 16));
+  const t0 = performance.now();
+  (function tick(now){
+    if (el._sc !== id) return;
+    const p = Math.min(1, (now - t0) / ms), n = final.length; let out = "";
+    for (let i = 0; i < n; i++) { const ch = final[i]; out += /\d/.test(ch) && i / n >= p ? Math.floor(Math.random() * 10) : ch; }
+    el.textContent = p < 1 ? out : final;
+    if (p < 1) raf(tick);
+  })(t0);
+}
+const CATS = {Food: "#ffab76", Transport: "#8ccdf0", Bills: "#b57bee", Shopping: "#a8ed8a", Fun: "#e5e89a", Other: "#8b9096"};
+let per = "month", spinNext = false;
+function show(v){ ["home", "stats", "more"].forEach(x => { $("v-" + x).hidden = x !== v; $("n-" + x).className = x === v ? "on" : ""; }); if (v === "stats") { spinNext = true; renderStats(); } }
 function pane(n){ $("dues-pane").hidden = n !== "dues"; $("log-pane").hidden = n !== "log"; $("t-dues").className = n === "dues" ? "on" : ""; $("t-log").className = n === "log" ? "on" : ""; }
-function setPer(p){ per = p; renderStats(); }
+function setPer(p){ per = p; spinNext = true; renderStats(); }
 function renderStats(){
   const t = todayStr(); let from, label;
   if (per === "week") { from = addDays(t, -6); label = "Last 7 days"; }
@@ -285,15 +304,20 @@ function renderStats(){
     const c = e.kind === "due" ? "Bills" : (CATS[e.cat] ? e.cat : "Other");
     sums[c] = (sums[c] || 0) + e.amt; total += e.amt;
   });
-  const R = 100, C = 2 * Math.PI * R, SW = 30, GAP = SW + 6; let off = 0, svg = "";
-  Object.keys(CATS).forEach(c => {
-    const v = sums[c] || 0; if (!v) return;
-    const len = Math.max(1, v / total * C - GAP);
-    svg += '<circle cx="150" cy="150" r="' + R + '" fill="none" stroke="' + CATS[c] + '" stroke-width="' + SW + '" stroke-linecap="round" stroke-dasharray="' + len + " " + (C - len) + '" stroke-dashoffset="' + (-off) + '" transform="rotate(-90 150 150)"/>';
-    off += v / total * C;
+  const R = 110, C = 2 * Math.PI * R, SW = 20, GAP = SW + 6, MIN = GAP + 4;
+  const cats = Object.keys(CATS).filter(c => sums[c] > 0);
+  let alloc = cats.map(c => Math.max(sums[c] / total * C, MIN));
+  const sc = C / alloc.reduce((s, x) => s + x, 0); alloc = alloc.map(x => x * sc);
+  let off = 0, svg = "";
+  cats.forEach((c, i) => {
+    const len = Math.max(0.1, alloc[i] - GAP);
+    svg += '<circle cx="150" cy="150" r="' + R + '" fill="none" stroke="' + CATS[c] + '" stroke-width="' + SW + '" stroke-linecap="round" stroke-dasharray="' + len + " " + (C - len) + '" stroke-dashoffset="' + (-(off + GAP / 2)) + '" transform="rotate(-90 150 150)"/>';
+    off += alloc[i];
   });
+  const sp = spinNext; spinNext = false;
   const txt = total >= 1000 ? "₱" + (total / 1000).toFixed(1) + "K" : peso(total);
-  $("donut").innerHTML = svg + '<text x="150" y="162" text-anchor="middle" fill="#eee" font-size="36" font-weight="bold">' + txt + "</text>";
+  $("donut").innerHTML = '<g class="' + (sp ? "spin" : "") + '">' + svg + "</g>" + '<text x="150" y="165" text-anchor="middle" fill="#f2f2f2" font-size="40" font-weight="bold">' + txt + "</text>";
   $("legend").innerHTML = Object.keys(CATS).map(c => '<div><i style="background:' + CATS[c] + '"></i>' + c + "<b>" + peso(sums[c] || 0) + "</b></div>").join("");
+  if (sp) { scramble($("donut").querySelector("text"), txt, 1000); $("legend").querySelectorAll("b").forEach(e => scramble(e, e.textContent, 1000)); }
 }
 init();
