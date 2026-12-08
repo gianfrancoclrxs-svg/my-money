@@ -18,7 +18,7 @@
     </div>
   </div>
   <div class="glass"><div id="after"></div><div class="sub" id="today" style="margin-top:8px"></div></div>
-  <div class="glass"><details><summary>Plan</summary><div id="plan" style="margin-top:10px"></div></details></div>
+  <div class="glass"><details><summary>Plan</summary><div id="plan" style="margin-top:8px"></div></details></div>
   <div class="sheet">
     <div class="grab"></div>
     <div class="seg"><button id="t-dues" class="on" onclick="pane('dues')">Dues</button><button id="t-log" onclick="pane('log')">History</button></div>
@@ -33,10 +33,10 @@
 <section id="v-stats" hidden>
   <div class="top">
     <div class="seg"><button id="p-week" onclick="setPer('week')">Week</button><button id="p-month" class="on" onclick="setPer('month')">Month</button><button id="p-quarter" onclick="setPer('quarter')">Quarter</button></div>
-    <div id="pl" style="text-align:center;margin-top:16px;font-weight:bold"></div>
-    <svg id="donut" viewBox="0 0 300 300" style="width:100%;max-width:300px;display:block;margin:6px auto"></svg>
+    <div id="pl" style="text-align:center;font-weight:bold"></div>
+    <svg id="donut" viewBox="0 0 300 300" style="width:100%;max-width:300px;display:block;margin:16px auto"></svg>
     <div id="legend" class="legend"></div>
-    <div style="text-align:center;margin-top:10px"><button class="pill d" onclick="show('home');pane('log')">History</button></div>
+    <div style="text-align:center;margin-top:16px"><button class="pill d" onclick="show('home');pane('log')">History</button></div>
   </div>
 </section>
 
@@ -61,7 +61,7 @@
     <input id="sal-days" placeholder="Paydays (e.g. 10, 25)">
     <button class="bs" onclick="saveSalary()">Save salary</button>
   </div>
-  <div class="sub" style="text-align:center;margin:8px 0 30px"><span id="sync"></span><br>Version 2026-12-04 a</div>
+  <div class="sub" style="text-align:center;margin:16px 0 32px"><span id="sync"></span><br>Version 2026-12-04 a</div>
 </section>
 
 <nav>
@@ -71,7 +71,7 @@
 </nav>
 
 <dialog id="dlg">
-  <h1 id="dtitle" style="font-size:18px;margin:0 0 8px"></h1>
+  <h1 id="dtitle"></h1>
   <input id="amt" type="number" inputmode="decimal" placeholder="Amount">
   <div id="catwrap"><select id="cat"><option>Food</option><option>Transport</option><option>Bills</option><option>Shopping</option><option>Fun</option><option>Other</option></select></div>
   <input id="note" placeholder="Note (optional)">
