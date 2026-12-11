@@ -17,7 +17,10 @@
       <button class="pill d" onclick="openAmt('spend')">- Spend</button>
     </div>
   </div>
+  <div class="glass" id="soon" hidden></div>
   <div class="glass"><div id="after"></div><div class="sub" id="today" style="margin-top:8px"></div></div>
+  <div class="glass" id="debt"></div>
+  <div class="glass" id="recap" hidden></div>
   <div class="glass"><details><summary>Plan</summary><div id="plan" style="margin-top:8px"></div></details></div>
   <div class="sheet">
     <div class="grab"></div>
@@ -42,7 +45,7 @@
 
 <section id="v-more" hidden>
   <div class="card">
-    <h1>Add a due</h1>
+    <h1 id="dform-title">Add a due</h1>
     <input id="dn" placeholder="Name (e.g. Loan, Trip)">
     <input id="da" type="number" inputmode="decimal" placeholder="Amount">
     <select id="dt" onchange="fType()"><option value="once">One day only</option><option value="monthly">Every month on a day</option></select>
@@ -52,8 +55,9 @@
       <input id="dsm" type="month">
       <input id="dmo" type="number" min="1" placeholder="How many months (blank = 12)">
     </div>
-    <button class="bs" onclick="addDue()">Save due</button>
+    <div class="row"><button class="bs" id="dsave" onclick="addDue()">Save due</button><button class="bx" id="dcancel" onclick="cancelEdit()" hidden>Cancel</button></div>
   </div>
+  <div class="card"><h1>Weekly recap</h1><div class="sub" style="margin-bottom:16px">Shows on Home every Monday.</div><button class="bs" onclick="showRecap()">Show last week now</button></div>
   <div class="card"><h1>Manage dues</h1><div id="manage"></div></div>
   <div class="card">
     <h1>Salary settings</h1>
@@ -61,7 +65,7 @@
     <input id="sal-days" placeholder="Paydays (e.g. 10, 25)">
     <button class="bs" onclick="saveSalary()">Save salary</button>
   </div>
-  <div class="sub" style="text-align:center;margin:16px 0 32px"><span id="sync"></span><br>Version 2026-12-04 a</div>
+  <div class="sub" style="text-align:center;margin:16px 0 32px"><span id="sync"></span><br>Version 2026-12-11 a</div>
 </section>
 
 <nav>
