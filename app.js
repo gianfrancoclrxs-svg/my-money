@@ -79,7 +79,8 @@ function fType(){ const m = $("dt").value === "monthly"; $("f1").hidden = m; $("
 function addDue(){
   const name = $("dn").value.trim(), amount = parseFloat($("da").value);
   if (!name || !(amount > 0)) return alert("Enter a name and amount.");
-  const d = {id: "d" + Date.now(), name, amount, type: $("dt").value, paid: {}};
+  const old = editId ? S.dues.find(x => x.id === editId) : null;
+  const d = {id: old ? old.id : "d" + Date.now(), name, amount, type: $("dt").value, paid: old ? (old.paid || {}) : {}};
   if (d.type === "once") {
     if (!$("dd").value) return alert("Pick the date.");
     d.date = $("dd").value;
@@ -88,9 +89,29 @@ function addDue(){
     if (!(day >= 1 && day <= 31) || !$("dsm").value) return alert("Enter the day and the starting month.");
     d.day = day; d.start = $("dsm").value; d.months = parseInt($("dmo").value) || 12;
   }
-  S.dues.push(d);
-  ["dn", "da", "dd", "dday", "dsm", "dmo"].forEach(i => $(i).value = "");
+  if (old) S.dues[S.dues.indexOf(old)] = d; else S.dues.push(d);
+  cancelEdit();
   save();
+}
+let editId = null;
+function cancelEdit(){
+  editId = null;
+  ["dn", "da", "dd", "dday", "dsm", "dmo"].forEach(i => $(i).value = "");
+  $("dt").value = "once"; fType();
+  $("dform-title").textContent = "Add a due"; $("dsave").textContent = "Save due"; $("dcancel").hidden = true;
+}
+function editDue(id){
+  const d = S.dues.find(x => x.id === id); if (!d) return;
+  editId = id;
+  $("dn").value = d.name; $("da").value = d.amount; $("dt").value = d.type; fType();
+  if (d.type === "once") $("dd").value = d.date;
+  else { $("dday").value = d.day; $("dsm").value = d.start; $("dmo").value = d.months; }
+  $("dform-title").textContent = "Edit due"; $("dsave").textContent = "Update due"; $("dcancel").hidden = false;
+  show("more"); window.scrollTo(0, 0);
+}
+function dueStats(d){
+  const occ = occurrences(d), left = occ.filter(x => !(d.paid && d.paid[x]));
+  return {total: occ.length, left: left.length, last: left.length ? left[left.length - 1] : null};
 }
 function pay(id, date){
   const d = S.dues.find(x => x.id === id); if (!d) return;
@@ -195,6 +216,7 @@ function render(){
     "<br>" + (neg ? "First goes negative: <b class='neg'>" + nice(neg.date) + " (" + peso(neg.after) + ")</b>" : "With expected salary you stay above zero.");
   renderPlan(hz);
   renderStats();
+  renderSoon(list); renderDebt(list); renderRecap();
   if (document.activeElement.id !== "sal-amt" && document.activeElement.id !== "sal-days") { $("sal-amt").value = salary().amount; $("sal-days").value = salary().days.join(", "); }
 
   const tl = S.log.filter(e => fmt(new Date(e.t)) === t && e.kind !== "add");
@@ -248,12 +270,16 @@ function render(){
   S.dues.forEach(d => {
     const r = document.createElement("div"); r.className = "item";
     const l = document.createElement("div");
-    l.innerHTML = "<b></b><div class='sub'></div>";
-    l.firstChild.textContent = d.name + " " + peso(d.amount);
-    l.lastChild.textContent = d.type === "once" ? "One day: " + nice(d.date) : "Day " + d.day + " monthly, from " + d.start + ", " + d.months + " months";
+    l.innerHTML = "<b></b><div class='sub'></div><div class='sub'></div>";
+    l.children[0].textContent = d.name + " " + peso(d.amount);
+    l.children[1].textContent = d.type === "once" ? "One day: " + nice(d.date) : "Day " + d.day + " monthly, from " + d.start + ", " + d.months + " months";
+    const ds = dueStats(d);
+    l.children[2].textContent = ds.left ? ds.left + " of " + ds.total + " left, ends " + full(ds.last) : "All paid";
+    const be = document.createElement("button"); be.className = "bx"; be.textContent = "Edit"; be.onclick = () => editDue(d.id);
     const bt = document.createElement("button"); bt.className = "bx"; bt.textContent = "Delete";
     bt.onclick = () => delDue(d.id);
-    r.append(l, bt); m.append(r);
+    const bw = document.createElement("div"); bw.className = "row"; bw.append(be, bt);
+    r.append(l, bw); m.append(r);
   });
 
   const lg = $("log"); lg.innerHTML = "";
@@ -319,5 +345,57 @@ function renderStats(){
   $("donut").innerHTML = '<g class="' + (sp ? "spin" : "") + '">' + svg + "</g>" + '<text x="150" y="165" text-anchor="middle" fill="#f2f2f2" font-size="40" font-weight="bold">' + txt + "</text>";
   $("legend").innerHTML = Object.keys(CATS).map(c => '<div><i style="background:' + CATS[c] + '"></i>' + c + "<b>" + peso(sums[c] || 0) + "</b></div>").join("");
   if (sp) { scramble($("donut").querySelector("text"), txt, 1000); $("legend").querySelectorAll("b").forEach(e => scramble(e, e.textContent, 1000)); }
+}
+// ---------- due soon, debt-free, weekly recap ----------
+const full = s => new Date(s + "T00:00").toLocaleDateString("en-PH", {month: "short", day: "numeric", year: "numeric"});
+const short = s => new Date(s + "T00:00").toLocaleDateString("en-PH", {month: "short", day: "numeric"});
+function renderSoon(list){
+  const t = todayStr(), lim = addDays(t, 1), items = list.filter(x => x.date <= lim), box = $("soon");
+  box.hidden = !items.length; box.innerHTML = "";
+  if (!items.length) return;
+  const h = document.createElement("div"); h.className = "sub"; h.textContent = "Due soon"; box.append(h);
+  items.forEach(x => {
+    const r = document.createElement("div"); r.className = "item"; r.style.borderTop = "0";
+    const l = document.createElement("div"); l.innerHTML = "<b></b><div class='sub'></div>";
+    l.firstChild.textContent = x.d.name + " " + peso(x.d.amount);
+    const tag = x.date < t ? "Overdue since " + nice(x.date) : x.date === t ? "Due today" : "Due tomorrow";
+    l.lastChild.textContent = tag; if (x.date < t) l.lastChild.className += " late";
+    const bt = document.createElement("button"); bt.className = "bs"; bt.textContent = "Paid"; bt.onclick = () => pay(x.d.id, x.date);
+    r.append(l, bt); box.append(r);
+  });
+}
+function renderDebt(list){
+  const box = $("debt"); let total = 0, paid = 0;
+  S.dues.forEach(d => { const o = occurrences(d); total += o.length; paid += o.filter(x => d.paid && d.paid[x]).length; });
+  if (!total) { box.innerHTML = "<div class='sub'>Debt-free countdown</div><div class='sub'>Add your dues to see the finish line.</div>"; return; }
+  const left = list.length, sum = list.reduce((s, x) => s + x.d.amount, 0), pct = Math.round(paid / total * 100);
+  const bar = "<div style='height:8px;border-radius:999px;background:var(--bg);margin-top:8px'><div style='height:8px;border-radius:999px;background:var(--gr);width:" + pct + "%'></div></div><div class='sub' style='margin-top:8px'>Paid " + paid + " of " + total + " payments (" + pct + "%)</div>";
+  if (!left) { box.innerHTML = "<div class='sub'>Debt-free countdown</div><div style='font-size:24px;font-weight:bold'>All dues paid</div>" + bar; return; }
+  const last = list[list.length - 1].date, dl = Math.max(0, daysBetween(todayStr(), last));
+  box.innerHTML = "<div class='sub'>Debt-free countdown</div><div style='font-size:24px;font-weight:bold'>" + left + " payment" + (left > 1 ? "s" : "") + " left</div><div class='sub'>" + peso(sum) + " total. Last due " + full(last) + ", " + dl + " days to go.</div>" + bar;
+}
+let forceRecap = false;
+function showRecap(){ forceRecap = true; show("home"); renderRecap(); window.scrollTo(0, 0); }
+function closeRecap(){ forceRecap = false; localStorage.setItem("mymoney_recap", todayStr()); renderRecap(); }
+function week(from, to){
+  const r = {spent: 0, dues: 0, added: 0, cats: {}};
+  S.log.forEach(e => {
+    const d = fmt(new Date(e.t)); if (d < from || d > to) return;
+    if (e.kind === "add") r.added += e.amt;
+    else { const c = e.kind === "due" ? "Bills" : (CATS[e.cat] ? e.cat : "Other"); r[e.kind === "due" ? "dues" : "spent"] += e.amt; r.cats[c] = (r.cats[c] || 0) + e.amt; }
+  });
+  return r;
+}
+function renderRecap(){
+  const box = $("recap"), t = todayStr(), dow = new Date(t + "T00:00").getDay();
+  if (!forceRecap && (dow !== 1 || localStorage.getItem("mymoney_recap") === t)) { box.hidden = true; return; }
+  const mon = addDays(t, -((dow + 6) % 7)), a = addDays(mon, -7), b = addDays(mon, -1);
+  const cur = week(a, b), prev = week(addDays(mon, -14), addDays(mon, -8));
+  const tot = cur.spent + cur.dues, ptot = prev.spent + prev.dues, diff = tot - ptot;
+  const cmp = ptot ? peso(Math.abs(diff)) + (diff <= 0 ? " less" : " more") + " than the week before." : "No data for the week before.";
+  const top = Object.keys(cur.cats).sort((x, y) => cur.cats[y] - cur.cats[x])[0];
+  box.hidden = false;
+  box.innerHTML = "<div class='sub'>Weekly recap, " + short(a) + " to " + short(b) + "</div><div style='font-size:24px;font-weight:bold'>Out " + peso(tot) + "</div><div class='sub'>" + cmp + "</div><div class='sub' style='margin-top:8px'>Spent " + peso(cur.spent) + ", dues paid " + peso(cur.dues) + ", added " + peso(cur.added) + (top ? ". Top: " + top + " " + peso(cur.cats[top]) : "") + ".</div>";
+  const bt = document.createElement("button"); bt.className = "bx"; bt.style.marginTop = "8px"; bt.textContent = "Close"; bt.onclick = closeRecap; box.append(bt);
 }
 init();
